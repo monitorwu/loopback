@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Loopback 微信待办 · 安装指南</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f7f7f2;color:#1d2940;font:16px/1.8 "Segoe UI","Microsoft YaHei",sans-serif}
+main{max-width:920px;margin:auto;padding:42px 36px 64px}
+header,nav,.brand{display:flex;align-items:center;flex-wrap:wrap;gap:14px}
+header{justify-content:space-between;border-bottom:1px solid #d2d9dd;padding-bottom:22px}
+.brand{font-size:20px;font-weight:700}
+small,footer{color:#506178;font-size:14px}
+h1,h2,h3{line-height:1.4;letter-spacing:-.02em}
+h1{font-size:clamp(30px,5vw,46px);margin:35px 0 10px}
+h2{font-size:24px;margin:36px 0 14px;padding-top:24px;border-top:1px solid #d2d9dd}
+h2 span{color:#3155c7;font:600 19px/1.5 monospace;margin-right:14px}
+p{margin:10px 0}
+a{color:#2348b6;text-underline-offset:4px;overflow-wrap:anywhere}
+nav{margin-top:24px;gap:12px 22px}
+nav a:first-child{background:#2448bd;color:white;border-radius:8px;text-decoration:none;padding:9px 19px}
+code{font: .93em/1.7 Consolas,monospace;overflow-wrap:anywhere}
+aside{background:#fff3da;border-left:4px solid #cc871e;padding:13px 20px;margin-top:18px;color:#563712}
+ol,ul{padding-left:24px} li{margin:8px 0}
+li::marker{color:#2448bd;font-weight:bold}
+figure{margin:24px 0 0;padding:18px 22px;border:1px solid #d4ddea;border-radius:10px;background:white}
+figure code{display:block;padding-left:22px;font-size:16px;font-weight:bold;color:#2448bd}
+figure small{display:block;margin-left:44px}
+table{border-collapse:collapse;width:100%;text-align:left}
+td,th{vertical-align:top;padding:12px 10px;border-bottom:1px solid #d2d9dd;overflow-wrap:anywhere}
+th{width:28%}
+footer{margin-top:34px}
+@media(max-width:600px){main{padding:22px 18px}figure{padding:14px}figure code{padding-left:8px}figure small{margin-left:20px}td,th{padding:9px 5px}}
+@media print{body{background:white;font-size:11pt}main{padding:0}nav{display:none}h2{break-after:avoid}figure,aside,tr,li{break-inside:avoid}a{color:inherit}.external::after{content:" (" attr(href) ")";font-size:9pt}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="brand"><img src="dsh-loopback-wechat/assets/loop.png" width="46" height="46" alt="">Loopback · 微信待办</div><small>交付包 1.0　/　插件 v0.3.3　/　MIT</small></header>
+<h1>安装到 DeepSeek Harness</h1>
+<p>先完整解压交付包，把文件夹放在准备长期保留的位置。想先看看效果，可以直接打开离线演示，使用虚构任务体验提醒、编辑和完成操作，刷新页面即可重置。</p>
+<nav><a href="dsh-loopback-wechat/demo.html">打开离线演示 ↗</a><a href="#install">安装插件</a><a href="#help">排查问题</a><a href="#files">文件说明</a></nav>
+<h2><span>01</span>准备运行环境</h2>
+<ul>
+<li>安装支持第三方插件包的 DeepSeek Harness（DSH）。本插件要求 Node.js 22 及以上运行环境，无需在项目中执行 npm install 或编译。</li>
+<li>准备 64 位 Python 3.10 或更高版本。在 Windows 终端运行 <code>python --version</code> 可检查版本。</li>
+<li>要自动刷新快照，请在 Windows 电脑上登录自己的微信 4.x。其他系统可尝试通过前置插件导入已有快照。桌面置顶提醒需要 Windows PowerShell 5.1 和 WPF。</li>
+</ul>
+<aside><strong>数据提示</strong>　仅处理自己有权读取的消息。首次建立索引或刷新快照时，上游可能全量读取并生成占用较大的本机副本。七天指待办分析窗口。请预留空间，并在启用前了解<a href="dsh-loopback-wechat/PRIVACY.md">数据保存与清理规则</a>。</aside>
+<h2><span>02</span>先安装微信数据源</h2>
+<p>已在同一 DSH 配置中安装 <strong>dsh-better-wechat 0.6.0</strong> 且首次索引成功的用户，可以直接跳到第 3 步。</p>
+<ol>
+<li>联网打开<a class="external" href="https://github.com/CH3SH-LC/dsh-better-wechat/tree/f5e273af1f75b0b0e1a20447035def3ba9904393" target="_blank" rel="noopener noreferrer">前置插件 0.6.0 对应的源码页面</a>，选择 <strong>Code → Download ZIP</strong>，完整解压并单独存放。Loopback 会严格检查前置版本。</li>
+<li>在 DSH 的插件管理页选择<strong>安装第三方插件 → 本地目录</strong>，选中刚解压的前置插件目录。确认该目录含有 <code>package.json</code>，其中的名称为 <code>dsh-better-wechat</code>。完成安装后，彻底退出并重新打开 DSH。</li>
+<li>在 DSH 中输入「初始化微信助手」，按上游提示完成授权与索引。若提示缺少采集依赖，请核对来源后按上游说明运行其目录内的 <code>安装采集依赖.cmd</code>。确认索引状态正常再继续。</li>
+</ol>
+<h2 id="install"><span>03</span>选择正确的 Loopback 文件夹</h2>
+<p>回到同一 DSH 配置，打开<strong>插件管理 → 安装第三方插件 → 本地目录</strong>。选择下图中蓝色的内层目录。</p>
+<figure>
+<strong>dsh-loopback-wechat 1.0</strong>
+<code>└─ dsh-loopback-wechat　← 选这一层</code>
+<small>package.json　·　cordis.patch.yml　·　lib　·　assets</small>
+</figure>
+<p>确认安装并启用插件包，完全退出 DSH 后重新打开。侧栏应出现<strong>微信待办</strong>。保留上面选择的目录即可，无需再解压「发布包」中的文件或重复安装。</p>
+<h2><span>04</span>首次同步与检查</h2>
+<ol>
+<li>打开<strong>微信待办 → 设置</strong>，保留「本地规则」。首次建议取消「每日复盘和手动同步前刷新微信快照」，先使用已有索引。无需提供 API 密钥。</li>
+<li>勾选<strong>启用本机定时读取和提醒</strong>，保存设置。等待首次同步完成，检查面板下方的快照时间和同步提示。没有待办时也要确认快照是否有效。</li>
+<li>进入<strong>存储</strong>确认策略。自动清理默认开启，仅处理本插件发起并登记且符合安全条件的快照，默认超过七天才可清理，至少保留两份完整快照。希望全部保留时请关闭自动清理并保存。</li>
+<li>需要更新数据时再开启刷新快照，点击<strong>立即同步</strong>。日常请保持 DSH 运行。默认每天复盘一次，每 30 分钟检查已有快照有无更新。</li>
+</ol>
+<p><a href="dsh-loopback-wechat/docs/preview.png">查看待办界面示例</a>　·　<a href="dsh-loopback-wechat/docs/storage.png">查看快照管理示例</a></p>
+<h2 id="help">常见问题</h2>
+<table>
+<tr><th>没有侧栏入口</th><td>检查安装目录、插件是否启用，以及是否选择了正确的 DSH 配置。完全退出宿主再启动，单独刷新页面可能无效。</td></tr>
+<tr><th>未找到前置插件</th><td>确认两个插件位于同一配置，前置插件版本确为 0.6.0。必要时设置宿主环境变量 <code>LOOPBACK_WECHAT_PLUGIN</code> 指向其根目录，再重启。</td></tr>
+<tr><th>找不到 Python</th><td>将 <code>LOOPBACK_PYTHON</code> 设为解释器的完整路径，包括 <code>python.exe</code>，再重启 DSH。</td></tr>
+<tr><th>快照过旧或没有结果</th><td>检查上游索引、微信登录状态和磁盘空间。开启刷新后手动同步。数据盘可用空间低于 8 GiB 时，插件暂停全量采集。</td></tr>
+<tr><th>停用与卸载</th><td>先关闭登录自启。需要清除任务时选择「清空并停用」，再从 DSH 卸载。上游快照、索引和维护记录仍需单独管理。</td></tr>
+</table>
+<h2 id="files">文件说明</h2>
+<p><strong>普通用户</strong>只需使用内层 <code>dsh-loopback-wechat</code> 目录。文件夹名称中的 1.0 表示本次交付包版本，安装后显示插件版本 0.3.3 属正常情况。</p>
+<p><strong>开发者</strong>可在项目目录查看 <a href="dsh-loopback-wechat/README.md">README</a>、<a href="dsh-loopback-wechat/docs/usage.md">使用指南</a>与<a href="dsh-loopback-wechat/docs/releasing.md">发布说明</a>。Markdown 文件可用文本编辑器打开。</p>
+<p><strong>发布包</strong>中包含源码 ZIP、插件 TGZ、这两份压缩包的 SHA256SUMS 及 Git 历史备份。对外分发的总 ZIP 不含隐藏的 .git 目录。如需恢复提交历史，在解压后的交付包根目录执行以下命令，将仓库恢复到新目录。</p>
+<figure><code>git clone -b main "发布包/dsh-loopback-wechat.bundle" restored-repo</code></figure>
+<footer>本交付包不包含 DSH、微信、Python、前置插件、账号或真实聊天记录。安装界面的名称可能因 DSH 版本而异。</footer>
+</main>
+</body>
+</html>

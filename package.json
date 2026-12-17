@@ -1,0 +1,71 @@
+{
+  "name": "dsh-loopback-wechat",
+  "version": "0.3.3",
+  "description": "微信待办闭环 · DSH 固定会话、七天回看与分级提醒",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "main": "./lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./package.json": "./package.json",
+    "./cordis.patch.yml": "./cordis.patch.yml"
+  },
+  "files": [
+    "assets/loop.png",
+    "cordis.patch.yml",
+    "demo.html",
+    "lib/client.js",
+    "lib/core.js",
+    "lib/desktop.ps1",
+    "lib/index.js",
+    "lib/reader.js",
+    "lib/review.js",
+    "lib/source.py",
+    "lib/storage.py",
+    "lib/windows.js",
+    "lib/windows.ps1",
+    "docs/architecture.md",
+    "docs/usage.md",
+    "docs/releasing.md",
+    "docs/preview.png",
+    "docs/storage.png",
+    "README.md",
+    "README.en.md",
+    "LICENSE",
+    "PRIVACY.md",
+    "SECURITY.md",
+    "THIRD_PARTY_NOTICES.md",
+    "CHANGELOG.md",
+    "CONTRIBUTING.md",
+    "CODE_OF_CONDUCT.md"
+  ],
+  "icon": "./assets/loop.png",
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "wechat",
+    "deadline"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar"
+      ]
+    }
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test",
+    "check": "node scripts/check.js",
+    "verify": "npm run check && npm test"
+  }
+}

@@ -1,0 +1,23 @@
+name: 功能建议
+description: 说明一个使用场景及期望的改进
+title: "[Feature] "
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 当前遇到的困难
+      description: 请使用虚构情景，避免上传真实消息或联系人。
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: 期望的操作和结果
+      description: 怎样验证改进已经生效？
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: 数据和权限影响
+      description: 是否需要新增读取、联网、常驻进程、保留或清理数据？有哪些更简单的做法？

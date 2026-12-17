@@ -1,0 +1,46 @@
+# Local configuration and credentials
+.env
+.env.*
+.npmrc
+*.pem
+*.key
+*.pfx
+.dsh/
+.venv/
+venv/
+node_modules/
+__pycache__/
+*.py[cod]
+
+# Local messaging and plugin state
+*.sqlite*
+*.db
+*.db-*
+*.jsonl*
+state*.json
+state.json.*.tmp
+runtime.json
+retention*.json
+retention*.tmp
+capture-output/
+collector-runtime/
+encrypted_snapshot/
+decrypted/
+export/
+capture_report.json
+export_summary.json
+run_report.json
+latest.json
+last-refresh.json
+*.log
+
+# Build outputs and editor files
+dist/
+coverage/
+*.tgz
+*.zip
+*.bak
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
