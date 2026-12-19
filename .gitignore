@@ -44,3 +44,5 @@ coverage/
 Thumbs.db
 .vscode/
 .idea/
+*.bundle
+/SHA256SUMS

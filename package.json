@@ -1,6 +1,6 @@
 {
   "name": "dsh-loopback-wechat",
-  "version": "0.3.3",
+  "version": "0.3.5",
   "description": "微信待办闭环 · DSH 固定会话、七天回看与分级提醒",
   "license": "MIT",
   "private": true,
@@ -16,6 +16,7 @@
     "assets/loop.png",
     "cordis.patch.yml",
     "demo.html",
+    "安装指南.html",
     "lib/client.js",
     "lib/core.js",
     "lib/desktop.ps1",

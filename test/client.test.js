@@ -18,3 +18,13 @@ test('完整待办面板仍提供查看、完成确认和页面关闭入口',()=
   assert.match(source,/if\(op==='done'\) return await request\(\{op:'edit',id,done:!item\.done\}\)/)
   assert.match(source,/action\('close','收起'/)
 })
+
+test('主面板与抽屉可回到全部待办第一页，返回时不触发同步',()=>{
+  assert.equal(source.split('$'+'{homeButton}').length-1,2)
+  assert.match(source,/action\('home',.*返回主页/)
+  const home=source.slice(source.indexOf('function returnHome()'),source.indexOf('function closeDrawer()'))
+  assert.match(home,/dataset\.dirty.*confirm\(/)
+  assert.match(home,/page='';tab=5;index=0;savedScroll=0/)
+  assert.match(home,/paint\(true\)/)
+  assert.doesNotMatch(home,/request\(/)
+})

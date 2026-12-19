@@ -1,13 +1,11 @@
 # 维护与发布
 
-## 首次建立仓库
+## 更新现有仓库
 
-建议仓库名为 `dsh-loopback-wechat`，简介可用「在 DeepSeek Harness 中整理近七天的微信待办，支持中文截止时间识别与分级提醒」。建议主题为 `dsh`、`wechat`、`todo`、`reminder`、`local-first`。
-
-1. 创建空的 GitHub 仓库，避免生成重复的 README 或许可证。在本地执行 `git status`、`git log -1` 和 `git remote -v` 核对分支、作者和目标。
-2. 从源码 ZIP 开始时，先在解压后的根目录执行 `git init -b main`、`git add .`，检查 `git diff --cached --stat` 后用自己的 Git 身份提交。已有本地提交则跳过。
-3. 用 `git remote add origin <仓库地址>` 绑定空仓库，再执行 `git push -u origin main`。若远端已有历史，应先获取并核对，避免强制覆盖。
-4. 在 GitHub 设置中开启 Issues、Actions 与私密漏洞报告。首次检查通过后，可为 main 设置合并前检查。进入仓库首页检查中英文文档、两张截图和模板。
+1. 从 GitHub 克隆仓库，运行 <code>git remote -v</code> 和 <code>git status</code> 核对目标及本地改动。确保根目录直接包含 package.json、lib、assets、docs、scripts、test 和 .github。
+2. 请在本地仓库内编辑，使用 Git 提交，避免逐个上传文件或将外层交付目录直接上传。保留以点开头的配置文件和完整子目录。
+3. 提交前运行 <code>git diff --cached --stat</code>，确保不含 ZIP、TGZ、Git 备份、校验文件或本机数据。在主题分支推送并提出 Pull Request，避免强制推送。
+4. 合并后从 GitHub 重新克隆到空目录，验证离线演示、安装指南、图标和测试。确认 Actions 已执行。
 
 ## 版本检查
 

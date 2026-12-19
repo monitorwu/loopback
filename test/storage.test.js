@@ -43,3 +43,27 @@ test('只对新的已验证快照执行维护，手动清理需有效预览和�
   await assert.rejects(s.storage({op:'clean',preview:'synthetic',confirm:true}),/preview_expired/)
   assert.equal(settings({keepDays:0}).keepDays,1)
 })
+
+test('单份删除只接受预览内可删除的标识，必须明确确认，五分钟后及使用后失效',async t=>{
+  const dir=mkdtempSync(join(tmpdir(),'loopback-one-'))
+  const calls=[]
+  const real=Date.now
+  let clock=real()
+  Date.now=()=>clock
+  const service=createService(dir,undefined,{storageJob:async(dir,account,c,op,signal,extra)=>{
+    if(op==='removeSnapshot') calls.push(extra)
+    return {total:200,count:2,eligible:0,preview:'preview-1',rows:[{reason:'active'},{key:'one',reason:'other'}]}
+  }})
+  t.after(()=>{Date.now=real;service.stop();rmSync(dir,{recursive:true,force:true})})
+  const remove={op:'removeSnapshot',key:'one',confirm:true,preview:'preview-1'}
+  await service.storage({op:'preview'})
+  for(const overrides of [{key:'active'},{key:'../other'},{confirm:false},{preview:'stale'}]) {
+    await assert.rejects(service.storage({...remove,...overrides}),/preview_expired/)
+  }
+  clock+=300000
+  await assert.rejects(service.storage(remove),/preview_expired/)
+  await service.storage({op:'preview'})
+  await service.storage(remove)
+  await assert.rejects(service.storage(remove),/preview_expired/)
+  assert.deepEqual(calls,[{key:'one',preview:'preview-1'}])
+})

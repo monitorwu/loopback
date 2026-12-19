@@ -12,7 +12,7 @@ npm run check
 npm run verify
 ```
 
-- `test` 使用 Node 内置测试运行器。它也会启动 Python 的快照维护测试。未提供上游目录时跳过一项集成测试，非 Windows 平台另跳过两个依赖 Windows 文件锁的 Python 用例。
+- `test` 使用 Node 内置测试运行器。它也会启动 Python 的快照维护测试。未提供上游目录时跳过两项集成测试。真实文件锁集成测试及依赖 Windows 锁的 Python 用例仅在 Windows 上运行。
 - `check` 检查 JS 和 Python 语法、PowerShell 文件编码、版本、Markdown 相对链接和 npm 实际打包清单。
 - `verify` 依次执行上述两组检查。GitHub Actions 还会用 Windows PowerShell 解析脚本，不创建启动项。
 - 双击 `demo.html` 可手动检查面板、悬浮球、完成与恢复、修改时间、模拟清理和刷新重置。

@@ -1,4 +1,4 @@
-"""Bounded, local retention for *our own* native Better WeChat captures."""
+"""Native snapshot retention and individually confirmed history removal."""
 from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
@@ -122,12 +122,12 @@ def plan(rows, owned, protected, now, days, minimum, ready):
         key = row["id"]
         if not row["valid"]:
             reason="invalid"
+        elif key in protected:
+            reason="active"
         elif key not in owned:
             reason="other"
         elif owned[key] != row["digest"]:
             reason="changed"
-        elif key in protected:
-            reason="active"
         elif key in reserve:
             reason="reserve"
         elif row["at"] >= now-days*DAY:
@@ -200,6 +200,22 @@ def save_ledger(path, data):
         json.dump(data,f,separators=(",",":"))
     os.replace(tmp,path)
 
+def active_sources(store, root):
+    pointer=document(root/"latest.json")
+    config=store.read_source_config() or {}
+    protected=set(pointer_ids(pointer))
+    protected.update(pointer_ids(config))
+    protected.update(pointer_ids(store.meta("prepared_source_v2") or ""))
+    active=store.db.execute("SELECT source_path FROM private_sources ORDER BY id DESC LIMIT 1").fetchone()
+    if active:
+        protected.update(pointer_ids(active[0]))
+    # The streaming reader can choose a different export by modification time.
+    streams=[p for p in root.glob("*/*/export/messages.jsonl.gz") if p.resolve()==p]
+    if streams:
+        newest=max(streams, key=lambda p:p.stat().st_mtime_ns)
+        protected.add(newest.parents[1].name)
+    return pointer,config,protected
+
 def manage(store, api, opts):
     root=store.directory/"capture-output"
     ledger=Path(opts["ledger"])/"retention.json"
@@ -214,20 +230,15 @@ def manage(store, api, opts):
     require(account and account==opts.get("account"))
     matches=lambda raw: isinstance(raw,str) and store.opaque("account",raw)==account
     action=opts["storageAction"]
+    require(action in ("preview","register","clean","removeSnapshot"))
+    single=action=="removeSnapshot"
     now=int(time.time())
     with api.exclusive_refresh(store.directory):
         data=document(ledger) if ledger.exists() else {"owned":{},"logs":[]}
         owned=data["owned"]
         logs=[x for x in data["logs"] if now-x["at"]<30*DAY]
         rows,skipped=inventory(root,matches)
-        pointer=document(root/"latest.json")
-        protected=set(pointer_ids(pointer))
-        config=store.read_source_config() or {}
-        protected.update(pointer_ids(config))
-        protected.update(pointer_ids(store.meta("prepared_source_v2") or ""))
-        active=store.db.execute("SELECT source_path FROM private_sources ORDER BY id DESC LIMIT 1").fetchone()
-        if active:
-            protected.update(pointer_ids(active[0]))
+        pointer,config,protected=active_sources(store,root)
         latest=next((r for r in rows if r["valid"]),None)
         last=document(store.directory/"last-refresh.json")
         if action=="register":
@@ -237,42 +248,62 @@ def manage(store, api, opts):
             owned[latest["id"]]=latest["digest"]
             data["validated"]=latest["digest"]
             save_ledger(ledger,data)
-        ready=bool(os.name=="nt" and not skipped and config.get("mode")=="native" and latest
+        can_select=bool(os.name=="nt" and not skipped and config.get("mode")=="native" and latest
                    and latest["id"]==pointer.get("run_id") and latest["messages"]==pointer.get("messages")
-                   and pointer.get("status") in GOOD and last.get("error_code") in (None,"source_limit")
+                   and pointer.get("status") in GOOD)
+        ready=bool(can_select and last.get("error_code") in (None,"source_limit")
                    and data.get("validated")==latest["digest"] and now-latest["at"]<=DAY*2)
         eligible=plan(rows,owned,protected,now,days,minimum,ready)
-        fingerprint=hash_json([account,quota,rows])
+        # Only explicit single selection may override the automatic age/ownership/reserve policy.
+        # The client never supplies a directory, only a key bound to this inventory.
+        fingerprint=hash_json([account,quota,rows,sorted(protected),can_select])
+        selectable={}
+        if can_select:
+            for row in rows:
+                if row["valid"] and row["id"] not in protected and row["reason"]!="changed":
+                    key=hash_json([fingerprint,row["id"]])
+                    row["key"]=key
+                    selectable[key]=row
+        targets=eligible
+        if single:
+            require(opts.get("preview")==fingerprint and opts.get("key") in selectable)
+            targets=[selectable[opts["key"]]]
         automatic=action=="register" and quota["auto"] and now-data.get("lastAuto",0)>=DAY
         manual=action=="clean"
         if manual:
             require(ready and fingerprint==opts.get("preview") and eligible)
         deleted,freed,failed=0,0,0
-        if (automatic or manual) and ready:
-            if eligible:
+        if single or ((automatic or manual) and ready):
+            if targets:
                 import collector
                 with collector._lock(store.directory),output_lock(root):
-                    for item in eligible:
+                    for item in targets:
                         try:
-                            require(pointer==document(root/"latest.json") and config==store.read_source_config())
-                            require(item["digest"]==owned.get(item["id"]))
-                            remove_run(root,item,matches)
+                            # Re-read every active reference while holding all three upstream locks.
+                            current,source,in_use=active_sources(store,root)
+                            require(current==pointer and source==config and item["id"] not in in_use)
+                            require(store.meta("account")==account)
+                            if not single:
+                                require(item["digest"]==owned.get(item["id"]))
+                            remove_run(root,{**item,"reason":"eligible"},matches)
                         except (OSError,ValueError):
                             failed+=1
                             break
                         rows.remove(item)
-                        owned.pop(item["id"])
+                        owned.pop(item["id"],None)
                         deleted+=1
                         freed+=item["bytes"]
             if automatic:
                 data["lastAuto"]=now
-            logs.append(dict(at=now,mode="auto" if automatic else "manual",deleted=deleted,bytes=freed,failed=failed))
+            logs.append(dict(at=now,mode="single" if single else "auto" if automatic else "manual",deleted=deleted,bytes=freed,failed=failed))
         if action!="preview":
             data["logs"]=logs
             save_ledger(ledger,data)
-        public=[{k:r[k] for k in ("at","bytes","reason")} for r in rows]
+        public=[{k:r[k] for k in ("at","bytes","reason","key") if k in r} for r in rows]
+        if single:
+            eligible=[r for r in rows if r["reason"]=="eligible"]
         public.sort(key=lambda r:r["reason"]!="eligible")
-        return dict(rows=public[:500],count=len(rows),total=sum(r["bytes"] for r in rows),skipped=skipped,
+        return dict(rows=public,count=len(rows),total=sum(r["bytes"] for r in rows),skipped=skipped,
                     ready=ready,eligible=sum(r["reason"]=="eligible" for r in rows),
                     bytes=sum(r["bytes"] for r in rows if r["reason"]=="eligible"),
                     preview=fingerprint if action=="preview" else None,logs=logs[-30:][::-1],deleted=deleted,freed=freed,failed=failed)

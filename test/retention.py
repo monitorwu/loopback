@@ -45,6 +45,7 @@ class Retention(unittest.TestCase):
         put(folder/"export"/"export_summary.json",status="complete",account_id="synthetic",databases_verified=1,
             decrypted_hashes_verified=1,messages=1,source_total_rows=1,jsonl_bytes=4)
         (folder/"export"/"messages.jsonl.gz").write_bytes(b"fake")
+        os.utime(folder/"export"/"messages.jsonl.gz",(dt.timestamp(),dt.timestamp()))
         if not age:
             put(self.root/"latest.json",run_id=rid,status="complete",messages=1)
         return folder
@@ -132,6 +133,59 @@ class Retention(unittest.TestCase):
             self.assertEqual(r["deleted"],1)
             self.assertTrue(second.exists() and historical.exists() and latest.exists())
             self.assertEqual(len(r["logs"]),2)
+
+    @unittest.skipUnless(sys.platform=="win32","Windows upstream lock")
+    def test_select_single_history(self):
+        from unittest.mock import patch
+        latest,old,other=[self.create(n) for n in [0,1,2]]
+        result=mod.manage(self.store,self.api,self.opts)
+        self.assertEqual(result["eligible"],0)
+        self.assertEqual(result["rows"][0]["reason"],"active")
+        self.assertNotIn("key",result["rows"][0])
+        remove={**self.opts,"storageAction":"removeSnapshot","preview":result["preview"],"key":result["rows"][1]["key"]}
+        with self.assertRaises(ValueError):
+            mod.manage(self.store,self.api,{**remove,"key":latest.name})
+        with patch.dict(sys.modules,{"collector":SimpleNamespace(_lock=lambda root:nullcontext())}):
+            with (old/"capture_report.json").open("rb"):
+                r=mod.manage(self.store,self.api,remove)
+                self.assertEqual((r["deleted"],r["failed"]),(0,1))
+                self.assertTrue(mod.inspect(self.root,old,self.matches)["valid"])
+            r=mod.manage(self.store,self.api,remove)
+            self.assertEqual(r["deleted"],1)
+            self.assertEqual(r["logs"][0]["mode"],"single")
+            self.assertFalse(old.exists())
+            self.assertTrue(latest.exists() and other.exists())
+            with self.assertRaises(ValueError):
+                mod.manage(self.store,self.api,remove)
+
+    @unittest.skipUnless(sys.platform=="win32","Windows upstream lock")
+    def test_active_sources_and_changes(self):
+        from unittest.mock import patch
+        from contextlib import contextmanager
+        latest,indexed,prepared,selected,wrong=[self.create(n) for n in [0,1,2,3,4]]
+        put(wrong/"export"/"export_summary.json",account_id="other")
+        active=[str(indexed)]
+        self.store.db.execute=lambda sql:SimpleNamespace(fetchone=lambda:(active[0],))
+        self.store.meta=lambda k:"test" if k=="account" else str(prepared)
+        result=mod.manage(self.store,self.api,self.opts)
+        self.assertEqual([r["reason"] for r in result["rows"]],["active","active","active","other","invalid"])
+        self.assertEqual(sum("key" in r for r in result["rows"]),1)
+        opts={**self.opts,"storageAction":"removeSnapshot","preview":result["preview"],"key":result["rows"][3]["key"]}
+        active[0]=str(selected)
+        with self.assertRaises(ValueError):
+            mod.manage(self.store,self.api,opts)
+        active[0]=str(indexed)
+        @contextmanager
+        def changing_lock(root):
+            active[0]=str(selected)
+            yield
+        with patch.dict(sys.modules,{"collector":SimpleNamespace(_lock=changing_lock)}):
+            self.assertEqual(mod.manage(self.store,self.api,opts)["failed"],1)
+        active[0]=str(indexed)
+        (selected/"export"/"extra").write_bytes(b"changed")
+        with self.assertRaises(ValueError):
+            mod.manage(self.store,self.api,opts)
+        self.assertTrue(all(p.exists() for p in [latest,indexed,prepared,selected,wrong]))
 
 if __name__=="__main__":
     unittest.main()

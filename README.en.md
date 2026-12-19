@@ -2,7 +2,7 @@
 
 [简体中文](README.md) · [Privacy](PRIVACY.md) · [Contributing](CONTRIBUTING.md) · [License](LICENSE)
 
-**dsh-loopback-wechat 0.3.3** is a third-party DeepSeek Harness (DSH) plugin. It turns incoming text from the last seven days of a local WeChat snapshot into an editable checklist. The UI and task extraction rules primarily target Chinese. The plugin does not send WeChat messages.
+**dsh-loopback-wechat 0.3.5** is a third-party DeepSeek Harness (DSH) plugin. It turns incoming text from the last seven days of a local WeChat snapshot into an editable checklist. The UI and task extraction rules primarily target Chinese. The plugin does not send WeChat messages.
 
 ![Fictional tasks in the offline demo](docs/preview.png)
 
@@ -18,9 +18,13 @@ Extract the entire repository and open [demo.html](demo.html) in a browser. Chec
 
 Scheduled reading and AI are initially off. Once enabled, daily refresh can trigger a full upstream capture on Windows. The 30-minute check only looks for newer local data. Keep DSH running. Windows desktop reminders require PowerShell 5.1 and WPF.
 
+Use **返回主页** in the panel or expanded reminder list to return to the first page of all tasks. Unsaved form edits require confirmation before leaving.
+
 ## Limitations and privacy
 
 - Verify inferred deadlines. Dates use UTC+8. Alerts occur at 24, 12 and 1 hour before a deadline. Tasks disappear seven days after the message was sent or 48 hours after the deadline, whichever comes first.
+- Completed, ignored and mention entries clear at the second midnight after entering their respective lists (Monday → Wednesday 00:00, UTC+8). Missed runs catch up on resume. Clearing a mention preserves its outstanding task and reminders.
+- Under **存储 → 历史快照**, a confirmed per-row deletion can remove an inactive same-account snapshot irrespective of the automatic age or count thresholds. Active sources remain protected. Deletion permanently removes that snapshot's exports and database copies.
 - Local state is stored in plain text under `$DSH_HOME/dsh-loopback-wechat`. Eligible plugin-initiated Windows snapshots are automatically pruned by default after seven days, keeping at least two complete snapshots. Disable automatic cleanup under **存储** if needed.
 - Local rules are the default. Optional cloud analysis sends selected excerpts and related task data to DeepSeek after confirmation. Masking is incomplete. Never include private data in a public issue.
 
